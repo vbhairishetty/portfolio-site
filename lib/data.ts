@@ -15,9 +15,8 @@ export const profile = {
   github: "https://github.com/vbhairishetty",
   linkedin: "https://www.linkedin.com/in/vaishnavibhairishetty",
   resume: "/Vaishnavi_Bhairishetty_Resume.pdf",
-  // Photo lives at public/avatar.webp (shown grayscale, turns color on hover).
-  // If the file is missing, the "VB" tile shows instead.
-  avatar: "/avatar.webp",
+  // Put a photo or avatar at public/avatar.png and set this to "/avatar.png".
+  avatar: "", // leave empty to show the "VB" tile; or set to "/avatar.png" if you add an image (grayscale, color on hover)
   avatarColor: "", // optional separate color version, e.g. "/avatar-color.png"
   location: "Phoenix, Arizona · Open to relocation anywhere in the US",
   lookingFor:
@@ -240,6 +239,29 @@ export const projects: Project[] = [
     ],
   },
   {
+    title: "Portfolio",
+    kicker: "Front-end showcase",
+    year: "2026",
+    text: "This site. Built from scratch in Next.js and TypeScript with scroll-driven animation: stacked sections, a pinned experience panel, smooth scrolling and project drawers.",
+    stack: ["Next.js", "TypeScript", "React", "CSS", "Lenis"],
+    href: "https://github.com/vbhairishetty/portfolio-site",
+    live: "https://vaishnavibhairishetty.vercel.app",
+    categories: ["Web & desktop"],
+    short: "PF",
+    details: [
+      { title: "What it is", items: ["My personal portfolio, designed and built to show front-end and motion work."] },
+      {
+        title: "Approach",
+        items: [
+          "Each section slides over the previous one as you scroll, driven by sticky positioning and scroll progress written into CSS variables.",
+          "Smooth scrolling with Lenis, plus a quick fade for long nav jumps so sections don't fly past each other.",
+          "The experience panel pins while you scroll through each role; project cards open side drawers.",
+          "All content lives in one data file, and the site respects reduced-motion settings.",
+        ],
+      },
+    ],
+  },
+  {
     title: "StreamFlow",
     kicker: "Event-driven analytics",
     text: "A fault-tolerant Kafka producer-consumer pipeline into PostgreSQL that prevents message loss and cut processing latency 30%, with CI/CD on GitHub Actions.",
@@ -347,12 +369,11 @@ export const toolkit: { title: string; text: string; theme: "light" | "mist" | "
 export const beyond: { title: string; summary: string; icon: IconName; items: { meta: string; title: string; text: string }[] }[] = [
   {
     title: "Awards & recognition",
-    summary: "Academic and service recognition at Arizona State University.",
+    summary: "Academic recognition at Arizona State University.",
     icon: "check",
     items: [
-      { meta: "Arizona State University", title: "New American University Scholarship", text: "Awarded through ASU’s merit-based New American University (NAMU) scholarship program." },
       { meta: "Arizona State University", title: "Dean’s List", text: "Recognized for academic performance." },
-      { meta: "Arizona State University", title: "Sun Award", text: "Awarded for demonstrated leadership, exemplary service and supporting student success." },
+      { meta: "Arizona State University", title: "Sun Award", text: "Arizona State University recognition." },
     ],
   },
   {
