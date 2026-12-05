@@ -16,7 +16,7 @@ export const profile = {
   linkedin: "https://www.linkedin.com/in/vaishnavibhairishetty",
   resume: "/Vaishnavi_Bhairishetty_Resume.pdf",
   // Put a photo or avatar at public/avatar.png and set this to "/avatar.png".
-  avatar: "", // leave empty to show the "VB" tile; or set to "/avatar.png" if you add an image (grayscale, color on hover)
+  avatar: "/avatar.jpg", // shown in grayscale, turns to color on hover
   avatarColor: "", // optional separate color version, e.g. "/avatar-color.png"
   location: "Phoenix, Arizona · Open to relocation anywhere in the US",
   lookingFor:
