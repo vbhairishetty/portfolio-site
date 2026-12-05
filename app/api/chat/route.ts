@@ -3,6 +3,7 @@
 import { NextResponse } from "next/server";
 import { systemPrompt } from "@/lib/assistant";
 import { checkLimit, LIMITS } from "@/lib/ratelimit";
+import { cacheFor, lookup, store } from "@/lib/semcache";
 
 export const runtime = "nodejs";
 
@@ -78,6 +79,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: msg, remaining: limit.remaining }, { status: 429 });
   }
 
+  // Semantic cache: only for a visitor's first question, since follow-ups depend on the conversation.
+  const cache = cacheFor(systemPrompt, MODEL);
+  const cacheable = history.length === 1;
+  const cached = cacheable ? await lookup(cache, last.content) : null;
+  if (cached?.answer) {
+    return NextResponse.json({ reply: cached.answer, remaining: limit.remaining, cached: cached.how });
+  }
+
   const messages = [{ role: "system", content: systemPrompt }, ...history];
   try {
     let reply: string;
@@ -87,6 +96,7 @@ export async function POST(req: Request) {
       console.warn("[assistant] main model failed, using fallback:", String(e).slice(0, 160));
       reply = await complete(FALLBACK_MODEL, messages);
     }
+    if (cacheable) await store(cache, last.content, reply, cached?.vector);
     return NextResponse.json({ reply, remaining: limit.remaining });
   } catch (e) {
     console.error("[assistant]", String(e).slice(0, 300));
