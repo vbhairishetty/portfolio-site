@@ -5,10 +5,10 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 type Msg = { role: "user" | "assistant"; content: string };
 
 const SUGGESTIONS = [
-  "What is she working on right now?",
-  "What's her experience with AI agents?",
-  "Which project should I look at first?",
-  "Is she open to relocation?",
+  "What's her strongest backend project?",
+  "How did she build this site?",
+  "How does she work with a team?",
+  "Has she built anything real with AI agents?",
 ];
 
 const GREETING: Msg = {
