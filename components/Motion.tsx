@@ -70,6 +70,49 @@ export function docTop(el: Element): number {
   return y + (el.getBoundingClientRect().top - sec.getBoundingClientRect().top);
 }
 
+/**
+ * Move the page to `y`. Short distances glide; long ones fade through a curtain so stacked
+ * sections never pile up mid-flight. `onArrive` runs once the page has settled.
+ */
+export function goTo(y: number, onArrive?: () => void) {
+  const lenis = window.__lenis;
+  const target = Math.max(0, y);
+  if (!lenis) {
+    window.scrollTo({ top: target, behavior: reduced() ? "auto" : "smooth" });
+    if (onArrive) window.setTimeout(onArrive, reduced() ? 0 : 700);
+    return;
+  }
+  const far = Math.abs(target - window.scrollY) > window.innerHeight * 1.1;
+  if (!far) {
+    lenis.scrollTo(target, { duration: 1.1, easing: (x) => 1 - Math.pow(1 - x, 4), onComplete: () => onArrive?.() });
+    return;
+  }
+  const root = document.documentElement;
+  root.classList.add("curtain-in");
+  window.setTimeout(() => {
+    lenis.scrollTo(target, { immediate: true, force: true });
+    window.requestAnimationFrame(() => {
+      root.classList.remove("curtain-in");
+      root.classList.add("curtain-out");
+      window.setTimeout(() => root.classList.remove("curtain-out"), 600);
+      window.setTimeout(() => onArrive?.(), 250);
+    });
+  }, 360);
+}
+
+/** Briefly highlight an element so the eye lands on it after a jump. */
+export function flash(el: Element | null) {
+  if (!el || reduced()) return;
+  (el as HTMLElement).animate(
+    [
+      { boxShadow: "0 0 0 0 rgba(162, 185, 255, 0)", transform: "translateY(0)" },
+      { boxShadow: "0 0 0 4px rgba(162, 185, 255, 0.85)", transform: "translateY(-4px)", offset: 0.25 },
+      { boxShadow: "0 0 0 0 rgba(162, 185, 255, 0)", transform: "translateY(0)" },
+    ],
+    { duration: 1600, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+  );
+}
+
 /** Smooth, inertial scrolling for the whole page, and smooth anchor jumps. */
 export function SmoothScroll() {
   useEffect(() => {
@@ -85,26 +128,17 @@ export function SmoothScroll() {
       const a = (e.target as Element).closest?.('a[href^="#"]') as HTMLAnchorElement | null;
       if (!a) return;
       const id = a.getAttribute("href")!;
+      // Deep links to one role or one project are handled by those sections themselves.
+      if (id.startsWith("#job-") || id.startsWith("#project-")) {
+        e.preventDefault();
+        const kind = id.startsWith("#job-") ? "job" : "project";
+        window.dispatchEvent(new CustomEvent(`portfolio:${kind}`, { detail: id.slice(kind.length + 2) }));
+        return;
+      }
       const el = id === "#top" ? document.body : document.querySelector(id);
       if (!el) return;
       e.preventDefault();
-      const y = id === "#top" ? 0 : docTop(el);
-      const far = Math.abs(y - window.scrollY) > window.innerHeight * 1.1;
-      if (!far) {
-        lenis.scrollTo(y, { duration: 1.1, easing: (x) => 1 - Math.pow(1 - x, 4) });
-        return;
-      }
-      // Far jumps: fade to a curtain, move instantly, fade back in, so sections never pile up mid-flight.
-      const root = document.documentElement;
-      root.classList.add("curtain-in");
-      window.setTimeout(() => {
-        lenis.scrollTo(y, { immediate: true, force: true });
-        window.requestAnimationFrame(() => {
-          root.classList.remove("curtain-in");
-          root.classList.add("curtain-out");
-          window.setTimeout(() => root.classList.remove("curtain-out"), 600);
-        });
-      }, 360);
+      goTo(id === "#top" ? 0 : docTop(el));
     };
     document.addEventListener("click", onClick);
     return () => {

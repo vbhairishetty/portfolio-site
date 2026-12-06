@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Icon from "./Icon";
-import { docTop, lockScroll, onFrame } from "./Motion";
+import { docTop, flash, goTo, lockScroll, onFrame } from "./Motion";
+import { slug } from "@/lib/slug";
 import type { Job, Project, Category, Strength } from "@/lib/data";
 
 /* ---------- Intro splash ---------- */
@@ -294,15 +295,29 @@ export function Experience({ jobs, children }: { jobs: Job[]; children?: ReactNo
     });
   }, [jobs.length]);
 
-  const pick = (i: number) => {
+  const pick = (i: number, highlight = false) => {
     const el = track.current;
-    if (pinned.current && el) {
+    if (!el) return;
+    const card = () => el.querySelector(".xp");
+    if (pinned.current) {
       const span = el.offsetHeight - window.innerHeight;
-      const y = docTop(el) + span * ((i + 0.5) / jobs.length);
-      if (window.__lenis) window.__lenis.scrollTo(y, { duration: 1.1 });
-      else window.scrollTo({ top: y, behavior: "smooth" });
-    } else setIdx(i);
+      goTo(docTop(el) + span * ((i + 0.5) / jobs.length), highlight ? () => flash(card()) : undefined);
+    } else {
+      setIdx(i);
+      goTo(docTop(el) - 80, highlight ? () => flash(card()) : undefined);
+    }
   };
+
+  // Links like #job-mindlr-ai (e.g. from the chat) open that role.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const i = jobs.findIndex((j) => slug(j.company) === (e as CustomEvent<string>).detail);
+      if (i >= 0) pick(i, true);
+    };
+    window.addEventListener("portfolio:job", on);
+    return () => window.removeEventListener("portfolio:job", on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs]);
 
   return (
     <div className="xp-track" ref={track} style={{ ["--n" as string]: jobs.length }}>
@@ -375,6 +390,32 @@ export function Projects({ projects, categories }: { projects: Project[]; catego
     return () => io.disconnect();
   }, []);
   const shown = projects.filter((p) => filter === "All" || p.categories.includes(filter));
+
+  // Links like #project-cairn (e.g. from the chat) scroll to that card and highlight it.
+  const pending = useRef<string | null>(null);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (!projects.some((p) => slug(p.title) === id)) return;
+      pending.current = id;
+      setSeen(true);
+      setFilter("All"); // make sure the card is not filtered out
+      setTick((t) => t + 1);
+    };
+    window.addEventListener("portfolio:project", on);
+    return () => window.removeEventListener("portfolio:project", on);
+  }, [projects]);
+  useEffect(() => {
+    const id = pending.current;
+    if (!id) return;
+    pending.current = null;
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`project-${id}`);
+      if (!el) return;
+      goTo(docTop(el) - window.innerHeight * 0.25, () => flash(el));
+    });
+  }, [tick, filter]);
   const count = (c: Category) => projects.filter((p) => p.categories.includes(c)).length;
   return (
     <>
@@ -386,7 +427,7 @@ export function Projects({ projects, categories }: { projects: Project[]; catego
       </div>
       <div ref={gridWrap}><div className={`proj-grid ${seen ? "in" : ""}`} key={filter}>
         {shown.map((p, i) => (
-          <article key={p.title} className={`proj ${i === 0 ? "feature" : ""}`} style={{ animationDelay: `${i * 60}ms` }}>
+          <article key={p.title} id={`project-${slug(p.title)}`} className={`proj ${i === 0 ? "feature" : ""}`} style={{ animationDelay: `${i * 60}ms` }}>
             <button className="proj-hit" onClick={() => setSel(p)} aria-label={`Open ${p.title} details`} />
             <div className="proj-meta mono"><span>{p.kicker}</span>{p.year && <span>{p.year}</span>}</div>
             <h3>{p.title}</h3>
